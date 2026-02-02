@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_zoom_drawer/flutter_zoom_drawer.dart';
 import '../providers/auth_provider.dart';
 import '../services/dashboard_service.dart';
-import '../widgets/sidebar.dart';
+// Sidebar import removed as it is now used in MainContainerSB
 import 'citizens_list_screen.dart';
 import 'citizen_create_screen.dart';
 import 'citizens_trash_screen.dart';
@@ -34,6 +35,10 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text('NIRA System'),
         backgroundColor: Colors.blue[800],
         foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.menu),
+          onPressed: () => ZoomDrawer.of(context)?.toggle(),
+        ),
         actions: [
           IconButton(
             icon: Icon(Icons.logout),
@@ -50,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      drawer: Sidebar(currentRoute: _getCurrentRoute()),
+      // Drawer removed for Zoom Drawer
       body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,

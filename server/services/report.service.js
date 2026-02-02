@@ -13,7 +13,7 @@ class ReportService {
    */
   static async getCitizenReport(startDate, endDate) {
     const query = { deletedAt: null };
-    
+
     if (startDate || endDate) {
       query.createdAt = {};
       if (startDate) query.createdAt.$gte = new Date(startDate);
@@ -21,7 +21,7 @@ class ReportService {
     }
 
     const citizens = await Citizen.find(query).sort({ createdAt: -1 });
-    
+
     return {
       total: citizens.length,
       byGender: {
@@ -41,7 +41,7 @@ class ReportService {
    */
   static async getRegistrationStats(startDate, endDate) {
     const query = { deletedAt: null };
-    
+
     if (startDate || endDate) {
       query.createdAt = {};
       if (startDate) query.createdAt.$gte = new Date(startDate);
@@ -90,19 +90,84 @@ class ReportService {
   }
 
   /**
-   * Get summary report
+   * Get summary report (Enhanced for Charts)
    */
   static async getSummaryReport() {
-    const [citizens, users, activities] = await Promise.all([
+    const today = new Date();
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(today.getDate() - 7);
+
+    const [
+      totalCitizens,
+      totalUsers,
+      totalActivities,
+      genderStats,
+      statusStats,
+      dailyStats
+    ] = await Promise.all([
       Citizen.countDocuments({ deletedAt: null }),
       User.countDocuments({ deletedAt: null }),
-      Activity.countDocuments()
+      Activity.countDocuments(),
+      // Gender distribution
+      Citizen.aggregate([
+        { $match: { deletedAt: null } },
+        { $group: { _id: '$gender', count: { $sum: 1 } } }
+      ]),
+      // Status distribution
+      Citizen.aggregate([
+        { $match: { deletedAt: null } },
+        { $group: { _id: '$status', count: { $sum: 1 } } }
+      ]),
+      // Daily registration for last 7 days
+      Citizen.aggregate([
+        {
+          $match: {
+            deletedAt: null,
+            createdAt: { $gte: sevenDaysAgo }
+          }
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            count: { $sum: 1 }
+          }
+        },
+        { $sort: { _id: 1 } }
+      ])
     ]);
 
+    // Format distributions
+    const genderDistribution = {};
+    genderStats.forEach(stat => {
+      if (stat._id) genderDistribution[stat._id] = stat.count;
+    });
+
+    const statusDistribution = {};
+    statusStats.forEach(stat => {
+      if (stat._id) statusDistribution[stat._id] = stat.count;
+    });
+
+    // Fill in last 7 days with zeros if no data
+    const dailyRegistrations = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+
+      const existing = dailyStats.find(s => s._id === dateStr);
+      dailyRegistrations.push({
+        _id: dateStr,
+        count: existing ? existing.count : 0
+      });
+    }
+
     return {
-      totalCitizens: citizens,
-      totalUsers: users,
-      totalActivities: activities
+      totalCitizens,
+      totalUsers,
+      totalActivities,
+      genderDistribution,
+      statusDistribution,
+      dailyRegistrations
     };
   }
 }

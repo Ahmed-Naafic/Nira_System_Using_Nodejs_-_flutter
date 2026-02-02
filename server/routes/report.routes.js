@@ -10,6 +10,30 @@ const { requirePermission } = require('../middleware/permission.middleware');
 const ReportService = require('../services/report.service');
 
 /**
+ * GET /api/reports
+ * Get summary report (Default)
+ */
+router.get('/',
+  authenticate,
+  requirePermission('VIEW_REPORTS'),
+  async (req, res) => {
+    try {
+      const report = await ReportService.getSummaryReport();
+
+      res.json({
+        success: true,
+        data: report
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: error.message
+      });
+    }
+  }
+);
+
+/**
  * GET /api/reports/summary
  * Get summary report
  */

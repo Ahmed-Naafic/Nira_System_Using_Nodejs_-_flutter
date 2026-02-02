@@ -37,16 +37,15 @@ router.post('/login', [
 
     const { username, password, rememberMe } = req.body;
 
-    // Find user (excluding deleted)
-    const user = await User.findOne({ 
-      username: username.trim(),
-      deletedAt: null 
+    // Find user (including checking for deleted status later)
+    const user = await User.findOne({
+      username: username.trim()
     }).populate('roleId');
 
-    if (!user) {
+    if (!user || user.deletedAt) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid username or password'
+        message: 'user is not exist'
       });
     }
 
@@ -55,7 +54,7 @@ router.post('/login', [
     if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid username or password'
+        message: 'Incorrect username or password. Please make sure your credentials are correct.'
       });
     }
 
@@ -63,7 +62,7 @@ router.post('/login', [
     if (user.status !== 'ACTIVE') {
       return res.status(401).json({
         success: false,
-        message: 'User account is disabled'
+        message: 'you are disabled you cannot login'
       });
     }
 
@@ -85,7 +84,7 @@ router.post('/login', [
     // Get user permissions and menus using RBAC service
     const permissions = await RBACService.getUserPermissions(user._id.toString());
     const menus = await RBACService.getUserMenus(user._id.toString());
-    
+
     // Get role info
     const role = await Role.findById(user.roleId);
 
@@ -192,9 +191,9 @@ router.post('/refresh', [
 
     const { refreshToken } = req.body;
     const { verifyToken } = require('../utils/jwt.util');
-    
+
     const decoded = verifyToken(refreshToken);
-    
+
     if (decoded.type !== 'refresh') {
       return res.status(401).json({
         success: false,

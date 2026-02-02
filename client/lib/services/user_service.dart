@@ -187,6 +187,40 @@ class UserService {
     }
   }
 
+  // Permanently delete user
+  static Future<Map<String, dynamic>> deleteUserPermanent(String userId) async {
+    try {
+      final token = await AuthService.getToken();
+      if (token == null) {
+        return {'success': false, 'message': 'Not authenticated'};
+      }
+
+      final response = await http.delete(
+        Uri.parse('${ApiConfig.getUrl('/api/users')}/trash/$userId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (data['success'] == true) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'User permanently deleted',
+        };
+      } else {
+        return {
+          'success': false,
+          'message': data['message'] ?? 'Failed to delete user',
+        };
+      }
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: ${e.toString()}'};
+    }
+  }
+
   // Get trash (deleted users)
   static Future<Map<String, dynamic>> getTrash({
     int page = 1,

@@ -32,29 +32,29 @@ if (ips.length === 0) {
 } else {
   ips.forEach((ip, index) => {
     console.log(`${index + 1}. ${ip.interface}: ${ip.address}`);
-    console.log(`   Flutter API URL: http://${ip.address}:3000\n`);
+    console.log(`   Flutter API URL: http://${ip.address}:5000\n`);
   });
-  
+
   // Suggest WiFi IP first, then Ethernet, then first available
-  const wifiIP = ips.find(ip => 
-    ip.interface.toLowerCase().includes('wi-fi') || 
+  const wifiIP = ips.find(ip =>
+    ip.interface.toLowerCase().includes('wi-fi') ||
     ip.interface.toLowerCase().includes('wifi') ||
     ip.interface.toLowerCase().includes('wireless') ||
     ip.interface.toLowerCase().includes('wlan')
   );
-  
-  const ethernetIP = ips.find(ip => 
+
+  const ethernetIP = ips.find(ip =>
     ip.interface.toLowerCase().includes('ethernet') ||
     ip.interface.toLowerCase().includes('lan') ||
-    (!ip.interface.toLowerCase().includes('virtualbox') && 
-     !ip.interface.toLowerCase().includes('vmware') && 
-     !ip.interface.toLowerCase().includes('hyper-v'))
+    (!ip.interface.toLowerCase().includes('virtualbox') &&
+      !ip.interface.toLowerCase().includes('vmware') &&
+      !ip.interface.toLowerCase().includes('hyper-v'))
   );
-  
+
   const mainIP = wifiIP || ethernetIP || ips[0];
-  
+
   console.log(`💡 Recommended IP for Phone: ${mainIP.address}`);
   console.log(`   (Using ${mainIP.interface} interface)`);
   console.log(`   Update Flutter app: lib/config/api_config.dart`);
-  console.log(`   Set baseUrl to: http://${mainIP.address}:3000\n`);
+  console.log(`   Set baseUrl to: http://${mainIP.address}:5000\n`);
 }

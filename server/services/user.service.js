@@ -162,6 +162,11 @@ class UserService {
         throw new Error('Invalid role ID or name');
       }
 
+      // PREVENT ADMIN ROLE CHANGE
+      if (user.role === 'ADMIN' && role.name !== 'ADMIN') {
+        throw new Error('Cannot change role of an Admin user');
+      }
+
       user.roleId = role._id;
       user.role = role.name;
     }

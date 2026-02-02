@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
-
+import 'screens/main_container.dart';
+ 
 void main() {
   runApp(const MyApp());
 }
@@ -17,16 +18,19 @@ class MyApp extends StatelessWidget {
       create: (_) {
         final provider = AuthProvider();
         // Initialize in background with timeout protection
-        provider.init().timeout(
-          const Duration(seconds: 5),
-          onTimeout: () {
-            print('⚠️ Auth init timeout - forcing completion');
-            // Force completion by calling a method that resets loading
-            provider.logout(); // This will reset state
-          },
-        ).catchError((e) {
-          print('❌ Auth init failed: $e');
-        });
+        provider
+            .init()
+            .timeout(
+              const Duration(seconds: 5),
+              onTimeout: () {
+                print('⚠️ Auth init timeout - forcing completion');
+                // Force completion by calling a method that resets loading
+                provider.logout(); // This will reset state
+              },
+            )
+            .catchError((e) {
+              print('❌ Auth init failed: $e');
+            });
         return provider;
       },
       child: MaterialApp(
@@ -77,7 +81,8 @@ class _AuthWrapperState extends State<_AuthWrapper> {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
         // Force show login if timeout reached
-        if (_forceShowLogin || (!authProvider.isLoading && !authProvider.isAuthenticated)) {
+        if (_forceShowLogin ||
+            (!authProvider.isLoading && !authProvider.isAuthenticated)) {
           return LoginScreen();
         }
 
@@ -85,7 +90,7 @@ class _AuthWrapperState extends State<_AuthWrapper> {
         if (authProvider.isLoading) {
           return Scaffold(
             body: Container(
-                  color: Colors.blue,
+              color: Colors.blue,
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -96,10 +101,7 @@ class _AuthWrapperState extends State<_AuthWrapper> {
                     const SizedBox(height: 16),
                     Text(
                       'Loading...',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                      ),
+                      style: TextStyle(color: Colors.white, fontSize: 16),
                     ),
                   ],
                 ),
@@ -109,8 +111,8 @@ class _AuthWrapperState extends State<_AuthWrapper> {
         }
 
         if (authProvider.isAuthenticated) {
-          print('✅ User authenticated, showing HomeScreen');
-          return HomeScreen();
+          print('✅ User authenticated, showing MainContainerSB');
+          return const MainContainerSB();
         }
 
         print('ℹ️ User not authenticated, showing LoginScreen');

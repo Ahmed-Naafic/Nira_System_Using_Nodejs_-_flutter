@@ -16,7 +16,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  String? _errorMessage;
 
   @override
   void dispose() {
@@ -27,16 +26,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleLogin() async {
     print('🔐 Login button pressed');
-    
+
     if (!_formKey.currentState!.validate()) {
       print('❌ Form validation failed');
       return;
     }
 
     if (mounted) {
-      setState(() {
-        _errorMessage = null;
-      });
+      Provider.of<AuthProvider>(context, listen: false).clearError();
     }
 
     print('✅ Form validated, attempting login...');
@@ -46,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       print('📞 Calling authProvider.login...');
-      
+
       final result = await authProvider.login(
         _usernameController.text.trim(),
         _passwordController.text,
@@ -56,18 +53,18 @@ class _LoginScreenState extends State<LoginScreen> {
       print('📝 Login message: ${result['message']}');
 
       if (!mounted) return;
-      
+
       if (result['success'] == true) {
         print('✅ Login successful!');
         print('👤 User: ${result['user']?.username ?? 'Unknown'}');
         print('🔑 Permissions: ${result['permissions']?.length ?? 0}');
-        
+
         // Wait for auth state to update in provider
         await Future.delayed(Duration(milliseconds: 200));
-        
+
         // Check if still mounted before navigation
         if (!mounted) return;
-        
+
         print('🚀 Navigating to home screen...');
         try {
           // Use pushReplacement with MaterialPageRoute for reliable navigation
@@ -82,27 +79,13 @@ class _LoginScreenState extends State<LoginScreen> {
             Navigator.of(context).pushReplacementNamed('/home');
           } catch (e2) {
             print('❌ Named route also failed: $e2');
-            setState(() {
-              _errorMessage = 'Login successful but navigation failed. Please restart the app.';
-            });
+            // This case is rare, but AuthProvider will still have success state
           }
         }
-      } else {
-        print('❌ Login failed: ${result['message']}');
-        setState(() {
-          _errorMessage =
-              result['message'] ??
-              'Login failed. Please check your credentials and try again.';
-        });
       }
     } catch (e, stackTrace) {
       print('❌ Login exception: $e');
       print('📚 Stack trace: $stackTrace');
-      if (mounted) {
-        setState(() {
-          _errorMessage = 'Unexpected error: ${e.toString()}';
-        });
-      }
     }
   }
 
@@ -215,7 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          if (_errorMessage != null)
+                          if (authProvider.errorMessage != null)
                             Container(
                               padding: const EdgeInsets.all(12),
                               margin: const EdgeInsets.only(bottom: 16),
@@ -234,7 +217,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      _errorMessage!,
+                                      authProvider.errorMessage!,
                                       style: TextStyle(
                                         color: Colors.red.shade700,
                                         fontSize: 13,
@@ -244,9 +227,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ],
                               ),
                             ),
-                          
+
                           // Debug info
-                          if (_errorMessage == null && authProvider.isLoading)
+                          if (authProvider.errorMessage == null &&
+                              authProvider.isLoading)
                             Container(
                               padding: const EdgeInsets.all(12),
                               margin: const EdgeInsets.only(bottom: 16),
@@ -262,7 +246,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     height: 16,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.blue,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -289,7 +275,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       _handleLogin();
                                     },
                               style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
                                 backgroundColor: Colors.blue[800],
                                 foregroundColor: Colors.white,
                                 disabledBackgroundColor: Colors.grey,
@@ -300,9 +288,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                       width: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          Colors.white,
-                                        ),
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.white,
+                                            ),
                                       ),
                                     )
                                   : Text(

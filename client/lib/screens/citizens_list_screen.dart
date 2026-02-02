@@ -138,21 +138,26 @@ class _CitizensListScreenState extends State<CitizensListScreen> {
     final canEdit = authProvider.hasPermission('UPDATE_CITIZEN');
     final canDelete = authProvider.hasPermission('DELETE_CITIZEN');
 
+    final canCreate = authProvider.hasPermission('CREATE_CITIZEN');
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Citizens'),
         backgroundColor: Colors.blue[800],
         foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            icon: Icon(Icons.add),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => CitizenCreateScreen()),
-              );
-            },
-          ),
+          if (canCreate)
+            IconButton(
+              icon: Icon(Icons.add),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CitizenCreateScreen(),
+                  ),
+                );
+              },
+            ),
         ],
       ),
       body: Column(

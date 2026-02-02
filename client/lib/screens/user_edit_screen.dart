@@ -137,6 +137,11 @@ class _UserEditScreenState extends State<UserEditScreen> {
             }
           }
 
+          // Robust check for ADMIN status
+          if (roleName != null && roleName.toUpperCase() == 'ADMIN') {
+            _isTargetUserAdmin = true;
+          }
+
           // If we have a role name, find matching role in dropdown
           if (roleName != null && roleName.isNotEmpty) {
             final roleNameUpper = roleName.toUpperCase();
@@ -187,7 +192,7 @@ class _UserEditScreenState extends State<UserEditScreen> {
       return;
     }
 
-    if (_selectedRoleId == null) {
+    if (!_isTargetUserAdmin && _selectedRoleId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Please select a role'),
@@ -213,15 +218,18 @@ class _UserEditScreenState extends State<UserEditScreen> {
       final roleName = selectedRole['name']?.toString();
 
       final updateData = {
-        'username': _usernameController.text
-            .trim(), // Include username for creation
-        'role_id': _selectedRoleId, // Backend will handle known ID
-        'roleName': roleName, // Also send role name as fallback
+        'username': _usernameController.text.trim(),
         'phoneNumber': _phoneNumberController.text.trim().isEmpty
             ? null
             : _phoneNumberController.text.trim(),
         'status': _selectedStatus,
       };
+
+      if (!_isTargetUserAdmin) {
+        // Only include role if not admin
+        updateData['role_id'] = _selectedRoleId;
+        updateData['roleName'] = roleName;
+      }
 
       Map<String, dynamic> result;
       if (widget.userId == null) {
@@ -416,52 +424,65 @@ class _UserEditScreenState extends State<UserEditScreen> {
                   ),
                   const SizedBox(height: 16),
                   // Role
-                  // Only set value if it matches an item in the dropdown
-                  DropdownButtonFormField<String>(
-                    value:
-                        _selectedRoleId != null &&
-                            _roles.any(
-                              (r) =>
-                                  (r['_id']?.toString() ??
-                                      r['id']?.toString()) ==
-                                  _selectedRoleId,
-                            )
-                        ? _selectedRoleId
-                        : null,
-                    decoration: InputDecoration(
-                      labelText: 'Role *',
-                      prefixIcon: Icon(Icons.badge),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      hintText: 'Select a role',
-                    ),
-                    isExpanded: true,
-                    items: _roles.map<DropdownMenuItem<String>>((role) {
-                      final roleId =
-                          role['_id']?.toString() ?? role['id']?.toString();
-                      return DropdownMenuItem<String>(
-                        value: roleId,
-                        child: Text(
-                          '${role['name']} - ${role['description']}',
-                          overflow: TextOverflow.ellipsis,
+                  if (_isTargetUserAdmin)
+                    TextFormField(
+                      initialValue: 'ADMIN',
+                      decoration: InputDecoration(
+                        labelText: 'Role',
+                        prefixIcon: Icon(Icons.badge),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      );
-                    }).toList(),
-                    onChanged: _isTargetUserAdmin
-                        ? null
-                        : (value) {
-                            setState(() {
-                              _selectedRoleId = value;
-                            });
-                          },
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please select a role';
-                      }
-                      return null;
-                    },
-                  ),
+                        filled: true,
+                        fillColor: Colors.grey.shade100,
+                      ),
+                      readOnly: true,
+                      enabled: false,
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      value:
+                          _selectedRoleId != null &&
+                              _roles.any(
+                                (r) =>
+                                    (r['_id']?.toString() ??
+                                        r['id']?.toString()) ==
+                                    _selectedRoleId,
+                              )
+                          ? _selectedRoleId
+                          : null,
+                      decoration: InputDecoration(
+                        labelText: 'Role *',
+                        prefixIcon: Icon(Icons.badge),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        hintText: 'Select a role',
+                      ),
+                      isExpanded: true,
+                      items: _roles.map<DropdownMenuItem<String>>((role) {
+                        final roleId =
+                            role['_id']?.toString() ?? role['id']?.toString();
+                        return DropdownMenuItem<String>(
+                          value: roleId,
+                          child: Text(
+                            '${role['name']} - ${role['description']}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedRoleId = value;
+                        });
+                      },
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please select a role';
+                        }
+                        return null;
+                      },
+                    ),
                   if (_isTargetUserAdmin)
                     Padding(
                       padding: const EdgeInsets.only(top: 8.0),

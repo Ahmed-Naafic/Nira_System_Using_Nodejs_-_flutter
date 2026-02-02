@@ -9,12 +9,19 @@ class AuthProvider with ChangeNotifier {
   List<dynamic> _menus = [];
   bool _isLoading = false;
   bool _isAuthenticated = false;
+  String? _errorMessage;
 
   User? get user => _user;
   List<String> get permissions => _permissions;
   List<dynamic> get menus => _menus;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _isAuthenticated;
+  String? get errorMessage => _errorMessage;
+
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   // Check if user has permission
   bool hasPermission(String permission) {
@@ -30,7 +37,7 @@ class AuthProvider with ChangeNotifier {
       // Quick check - if no token, skip API call
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('access_token');
-      
+
       if (token == null || token.isEmpty) {
         print('ℹ️ No token found - skipping auth check');
         _isAuthenticated = false;
@@ -85,7 +92,9 @@ class AuthProvider with ChangeNotifier {
       // Always set loading to false, even on errors
       _isLoading = false;
       notifyListeners();
-      print('✅ Auth init completed - isLoading: $_isLoading, isAuthenticated: $_isAuthenticated');
+      print(
+        '✅ Auth init completed - isLoading: $_isLoading, isAuthenticated: $_isAuthenticated',
+      );
     }
   }
 
@@ -102,17 +111,17 @@ class AuthProvider with ChangeNotifier {
         _permissions = List<String>.from(result['permissions'] ?? []);
         _menus = result['menus'] ?? [];
         _isAuthenticated = true;
+        _errorMessage = null;
       } else {
         _isAuthenticated = false;
+        _errorMessage = result['message'];
       }
 
       return result;
     } catch (e) {
       print('❌ Login error in provider: $e');
-      return {
-        'success': false,
-        'message': 'Login failed: ${e.toString()}',
-      };
+      _errorMessage = 'Login failed: ${e.toString()}';
+      return {'success': false, 'message': _errorMessage};
     } finally {
       // Always set loading to false, even on errors
       _isLoading = false;

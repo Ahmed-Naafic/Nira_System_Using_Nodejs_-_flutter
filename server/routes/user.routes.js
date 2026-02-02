@@ -133,6 +133,82 @@ router.get('/roles',
 );
 
 /**
+ * GET /api/users/trash
+ * List deleted users
+ */
+router.get('/trash',
+  authenticate,
+  requirePermission('MANAGE_USERS'),
+  async (req, res) => {
+    try {
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 50;
+
+      const result = await UserService.listTrash(page, limit);
+
+      res.json({
+        success: true,
+        ...result
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: error.message
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/users/trash/:id/restore
+ * Restore user from trash
+ */
+router.post('/trash/:id/restore',
+  authenticate,
+  requirePermission('MANAGE_USERS'),
+  async (req, res) => {
+    try {
+      const user = await UserService.restoreUser(req.params.id);
+
+      res.json({
+        success: true,
+        message: 'User restored successfully',
+        data: user
+      });
+    } catch (error) {
+      res.status(400).json({
+        success: false,
+        message: error.message
+      });
+    }
+  }
+);
+
+/**
+ * DELETE /api/users/trash/:id
+ * Permanently delete user
+ */
+router.delete('/trash/:id',
+  authenticate,
+  requirePermission('MANAGE_USERS'),
+  async (req, res) => {
+    try {
+      await UserService.deleteUserPermanent(req.params.id);
+
+      res.json({
+        success: true,
+        message: 'User permanently deleted'
+      });
+    } catch (error) {
+      res.status(400).json({
+        success: false,
+        message: error.message
+      });
+    }
+  }
+);
+
+/**
  * GET /api/users/:id
  * Get user by ID
  */
@@ -333,80 +409,6 @@ router.post('/:id/reset-password',
   }
 );
 
-/**
- * GET /api/users/trash
- * List deleted users
- */
-router.get('/trash',
-  authenticate,
-  requirePermission('MANAGE_USERS'),
-  async (req, res) => {
-    try {
-      const page = parseInt(req.query.page) || 1;
-      const limit = parseInt(req.query.limit) || 50;
 
-      const result = await UserService.listTrash(page, limit);
-
-      res.json({
-        success: true,
-        ...result
-      });
-    } catch (error) {
-      res.status(500).json({
-        success: false,
-        message: error.message
-      });
-    }
-  }
-);
-
-/**
- * POST /api/users/trash/:id/restore
- * Restore user from trash
- */
-router.post('/trash/:id/restore',
-  authenticate,
-  requirePermission('MANAGE_USERS'),
-  async (req, res) => {
-    try {
-      const user = await UserService.restoreUser(req.params.id);
-
-      res.json({
-        success: true,
-        message: 'User restored successfully',
-        data: user
-      });
-    } catch (error) {
-      res.status(400).json({
-        success: false,
-        message: error.message
-      });
-    }
-  }
-);
-
-/**
- * DELETE /api/users/trash/:id
- * Permanently delete user
- */
-router.delete('/trash/:id',
-  authenticate,
-  requirePermission('MANAGE_USERS'),
-  async (req, res) => {
-    try {
-      await UserService.deleteUserPermanent(req.params.id);
-
-      res.json({
-        success: true,
-        message: 'User permanently deleted'
-      });
-    } catch (error) {
-      res.status(400).json({
-        success: false,
-        message: error.message
-      });
-    }
-  }
-);
 
 module.exports = router;

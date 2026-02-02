@@ -11,8 +11,9 @@ import '../screens/roles_screen.dart';
 
 class Sidebar extends StatelessWidget {
   final String? currentRoute;
+  final Function(String)? onMenuClick;
 
-  const Sidebar({super.key, this.currentRoute});
+  const Sidebar({super.key, this.currentRoute, this.onMenuClick});
 
   IconData _getIcon(String? iconName) {
     switch (iconName) {
@@ -37,8 +38,15 @@ class Sidebar extends StatelessWidget {
   void _navigateToRoute(BuildContext context, String? route) {
     if (route == null || route.isEmpty || route == '#') return;
 
+    // Callback for Zoom Drawer
+    if (onMenuClick != null) {
+      onMenuClick!(route);
+    }
+
     // Close drawer first
-    Navigator.pop(context);
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
 
     // Map routes to screens
     switch (route) {
@@ -157,95 +165,84 @@ class Sidebar extends StatelessWidget {
     final authProvider = Provider.of<AuthProvider>(context);
     final menus = authProvider.menus;
 
-    return Drawer(
-      child: Container(
-        color: Colors.white,
-        child: Column(
-          children: [
-            // Header
-            Container(
-              width: double.infinity,
-              height: 150,
-              padding: const EdgeInsets.all(30.0),
-              decoration: BoxDecoration(
-                color: Colors.blue[800],
-                border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'NIRA System',
-                    style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'National Identification Registration Authority',
-                    style: TextStyle(fontSize: 12, color: Colors.white70),
-                  ),
-                ],
-              ),
+    return Material(
+      color: Colors.white,
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // Header
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.only(
+              top: 50.0,
+              left: 30.0,
+              right: 30.0,
+              bottom: 30.0,
             ),
-
-            // Menu Title
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Menu',
+            decoration: BoxDecoration(
+              color: Colors.blue[800],
+              border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'NIRA System',
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade800,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
                   ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'National Identification Registration Authority',
+                  style: TextStyle(fontSize: 12, color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+
+          // Menu Title
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Menu',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade800,
                 ),
               ),
             ),
+          ),
 
-            // Menu Items
-            Expanded(
-              child: authProvider.isLoading
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircularProgressIndicator(),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Loading menu...',
-                            style: TextStyle(color: Colors.grey.shade600),
-                          ),
-                        ],
-                      ),
-                    )
-                  : menus.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Text(
-                          'No menu items available',
-                          style: TextStyle(
-                            color: Colors.grey.shade500,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: EdgeInsets.zero,
-                      itemCount: menus.length,
-                      itemBuilder: (context, index) {
-                        return _buildMenuItem(context, menus[index]);
-                      },
-                    ),
-            ),
-          ],
-        ),
+          // Menu Items
+          if (authProvider.isLoading)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32.0),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else if (menus.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Text(
+                  'No menu items available',
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                ),
+              ),
+            )
+          else
+            ...menus.map((menu) => _buildMenuItem(context, menu)),
+
+          const SizedBox(height: 20),
+        ],
       ),
     );
   }

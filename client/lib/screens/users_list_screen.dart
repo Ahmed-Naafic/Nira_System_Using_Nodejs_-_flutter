@@ -6,6 +6,7 @@ import '../config/api_config.dart';
 import '../providers/auth_provider.dart';
 import 'package:provider/provider.dart';
 import 'user_edit_screen.dart';
+import 'users_trash_screen.dart';
 
 class UsersListScreen extends StatefulWidget {
   const UsersListScreen({super.key});
@@ -627,13 +628,12 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          // TODO: Navigate to trash screen
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Trash functionality coming soon'),
-                              backgroundColor: Colors.blue,
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => UsersTrashScreen(),
                             ),
-                          );
+                          ).then((_) => _loadUsers(refresh: true));
                         },
                         icon: Icon(Icons.delete_outline, size: 18),
                         label: Text('Trash'),

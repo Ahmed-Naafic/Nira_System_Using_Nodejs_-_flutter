@@ -16,7 +16,7 @@ class ApiConfig {
   // Use WiFi IP if available, otherwise use Ethernet IP
   // Make sure phone and computer are on the same WiFi network!
   static const String baseUrl =
-      'http://10.114.38.181:5000'; // ⚠️ UPDATE TO YOUR IP
+      'http://192.168.1.156:5000'; // ⚠️ UPDATE TO YOUR IP
 
   // API endpoints
   static const String login = '/api/auth/login';
